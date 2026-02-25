@@ -46,9 +46,9 @@ class TasksDatabase {
     await db.insert('tasks', task.toJson());
   }
 
-  accomplishTask({required Task task}) async {
+  completeTask({required Task task}) async {
     final db = await database;
-    await db.delete('tasks', where: 'id = ?', whereArgs: [task.id]);
+    await db.delete('tasks', where: 'isCompleted = ?', whereArgs: [1]);
   }
 
   checkTask({required Task task}) async {

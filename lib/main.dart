@@ -6,7 +6,7 @@ import 'package:path/path.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  //deleteDb();
+  deleteDb();
   runApp(const MyApp());
 }
 
@@ -19,9 +19,9 @@ class MyApp extends StatelessWidget {
       title: 'to do list app',
       routerConfig: _router,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-      ),
+      theme: ThemeData(),
+      darkTheme: ThemeData.dark(),
+      themeMode: ThemeMode.system,
     );
   }
 }
@@ -30,9 +30,9 @@ final GoRouter _router = GoRouter(
   routes: [GoRoute(path: '/', builder: (context, state) => HomeScreen())],
 );
 
-// Future<void> deleteDb() async {
-//   final databasePath = await getDatabasesPath();
-//   final path = join(databasePath, 'tasks_database');
+Future<void> deleteDb() async {
+  final databasePath = await getDatabasesPath();
+  final path = join(databasePath, 'tasks_database');
 
-//   await deleteDatabase(path);
-// }
+  await deleteDatabase(path);
+}

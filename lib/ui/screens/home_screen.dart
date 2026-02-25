@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:to_do_list/models/task.dart';
 import 'package:to_do_list/ui/view_models/home_view_model.dart';
 
@@ -11,10 +10,16 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final HomeViewModel _viewModel = HomeViewModel();
+  late final HomeViewModel _viewModel = HomeViewModel();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel.loadTasks();
+  }
 
   @override
   void dispose() {
@@ -26,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         title: Text(
           "Tâches",
@@ -35,42 +41,64 @@ class _HomeScreenState extends State<HomeScreen> {
       body: AnimatedBuilder(
         animation: _viewModel,
         builder: (context, child) {
-          return FutureBuilder(
-            future: _viewModel.taskList,
-            builder: (context, asyncSnapshot) {
-              if (asyncSnapshot.connectionState == ConnectionState.waiting) {
-                return Center(child: CircularProgressIndicator());
-              } else if (asyncSnapshot.hasError) {
-                return Center(child: Text("Une erreur est survenue"));
-              }
-              final List<Task> taskList = asyncSnapshot.data!;
-
-              return ListView.builder(
-                itemCount: taskList.length,
-                itemBuilder: (context, index) {
-                  Task currentTask = taskList[index];
-                  return ListTile(
-                    trailing: Checkbox(
-                      shape: CircleBorder(),
-                      value: currentTask.isCompleted,
-                      onChanged: (value) {
-                        _viewModel.accomplishTask(task: currentTask);
-                      },
-                    ),
-                    title: Text(taskList[index].name),
-                    subtitle: Text(taskList[index].description ?? ""),
-                  );
-                },
-              );
-            },
-          );
+          return _viewModel.tasks.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.asset("assets/images/flower.png", width: 400),
+                      SizedBox(height: 50),
+                      Text(
+                        "Vous n'avez rien de prévu aujourd'hui",
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        "Passez une excéllente journée !",
+                        style: TextStyle(color: Colors.black, fontSize: 16),
+                      ),
+                      SizedBox(height: 80),
+                    ],
+                  ),
+                )
+              : ListView.separated(
+                  separatorBuilder: (context, index) =>
+                      Divider(indent: 40, endIndent: 20),
+                  itemCount: _viewModel.tasks.length,
+                  itemBuilder: (context, index) {
+                    Task currentTask = _viewModel.tasks[index];
+                    return ListTile(
+                      trailing: Checkbox(
+                        shape: CircleBorder(),
+                        value: currentTask.isCompleted,
+                        onChanged: (value) async {
+                          await _viewModel.accomplishTask(task: currentTask);
+                          if (mounted) {
+                            // ignore: use_build_context_synchronously
+                            showAchievedSnackbar(context: context);
+                          }
+                        },
+                      ),
+                      title: Text(
+                        _viewModel.tasks[index].name,
+                        style: TextStyle(fontSize: 20),
+                      ),
+                      subtitle: Text(_viewModel.tasks[index].description ?? ""),
+                    );
+                  },
+                );
         },
       ),
       floatingActionButton: FloatingActionButton(
+        backgroundColor: Color(0XFFE53935),
+        foregroundColor: Colors.white,
         onPressed: () {
           showBottomSheet(context: context);
         },
-        child: Icon(Icons.add),
+        child: Icon(Icons.add, size: 30),
       ),
     );
   }
@@ -136,8 +164,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         formKey: _formKey,
                         nameController: _nameController,
                         descriptionController: _descriptionController,
+                        context: context,
+                        mounted: mounted,
                       );
-                      context.pop();
                     },
                     icon: Icon(Icons.send),
                     style: IconButton.styleFrom(
@@ -158,5 +187,14 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       },
     );
+  }
+
+  showAchievedSnackbar({required BuildContext context}) {
+    final SnackBar snackBar = SnackBar(
+      content: Text("Tâche achevée !"),
+      behavior: SnackBarBehavior.floating,
+    );
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(snackBar);
   }
 }

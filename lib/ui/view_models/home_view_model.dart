@@ -1,11 +1,19 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:to_do_list/database/tasks_database.dart';
 import 'package:to_do_list/models/task.dart';
 
 class HomeViewModel extends ChangeNotifier {
   final TasksDatabase _database = TasksDatabase.instance;
+  List<Task> _tasks = [];
 
-  Future<List<Task>> get taskList async => await _database.getAllTasks();
+  List<Task> get tasks => _tasks;
+
+  Future<void> loadTasks() async {
+    _tasks = await _database.getAllTasks();
+    notifyListeners();
+  }
 
   String? taskNameValidator(String? name) {
     return name == null || name.isEmpty ? "le nom ne peut pas etre vide" : null;
@@ -15,6 +23,8 @@ class HomeViewModel extends ChangeNotifier {
     required GlobalKey<FormState> formKey,
     required TextEditingController nameController,
     required TextEditingController descriptionController,
+    required BuildContext context,
+    required bool mounted,
   }) async {
     if (formKey.currentState!.validate()) {
       final Task task = Task(
@@ -24,17 +34,25 @@ class HomeViewModel extends ChangeNotifier {
       );
       final database = _database;
       await database.addTask(task: task);
+
       nameController.clear();
       descriptionController.clear();
+      await loadTasks();
       notifyListeners();
+      if (mounted) {
+        // ignore: use_build_context_synchronously
+        context.pop();
+      }
     }
   }
 
   Future<void> accomplishTask({required Task task, bool? value}) async {
     final database = _database;
     await database.checkTask(task: task);
-    notifyListeners();
-    // await database.accomplishTask(task: task);
-    // notifyListeners();
+    loadTasks();
+    await Future.delayed(Duration(milliseconds: 1000), () {
+      database.completeTask(task: task);
+    });
+    loadTasks();
   }
 }
